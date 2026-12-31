@@ -340,6 +340,8 @@ td{border-bottom-color:var(--edge)}
 .skywrap{position:relative;display:block}
 .orb3d{position:absolute;height:auto;aspect-ratio:1;pointer-events:none}
 canvas.hero-planet{display:block}
+.cp .n.live,.cprow .n.live{position:relative;z-index:1;background:none!important}
+.orbmini{position:absolute;left:-12%;top:-12%;width:124%;height:124%;z-index:-1;pointer-events:none}
 </style>
 
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -977,7 +979,7 @@ function viewHome(){
     proof:s.proof.events.length?(s.proof.name.trim()||'Your test')+' · '+(sortedLog().length?stayCount()+' full in a row':'no attempts yet'):''
   };
   var list=h('div',{class:'cplist'});
-  six.forEach(function(st,i){list.appendChild(h('button',{type:'button',class:'cprow'+(done(st.id)?' done':''),onclick:function(){go(st.id,true,'auto')}},h('span',{class:'n',text:String(i+1)}),h('b',{text:st.t}),h('span',{class:'v',text:vals[st.id]||st.d})))});
+  six.forEach(function(st,i){list.appendChild(h('button',{type:'button',class:'cprow'+(done(st.id)?' done':''),onclick:function(){go(st.id,true,'auto')}},orbN('l'+i,done(st.id)?'p'+(i+1):'moon',String(i+1)),h('b',{text:st.t}),h('span',{class:'v',text:vals[st.id]||st.d})))});
   out.push(list);
   var a=s.proof.action,sec=q('This week','One thing');
   if(a.text.trim())sec.appendChild(h('div',{class:'row'},h('input',{type:'checkbox',class:'check',id:'home-done',checked:a.done,'aria-label':'Done',onchange:function(ev){a.done=ev.target.checked;save()}}),h('label',{class:'grow',for:'home-done',text:a.text.trim()+(a.due?' · by '+a.due:'')})));
@@ -990,13 +992,26 @@ function viewHome(){
 var VIEWS={home:viewHome,line:viewLine,limit:viewLimit,assets:viewAssets,order:viewOrder,creed:viewCreed,proof:viewProof,card:viewCard};
 
 /* ---------- chrome ---------- */
+/* small rotating bodies for the menu and the checkpoint list: one canvas per slot and body, reused across re-renders */
+var MINI={};
+function orbN(slot,key,text){
+  var n=h('span',{class:'n',text:text});
+  if(typeof globe!=='function'||STILL||!window.requestAnimationFrame)return n;
+  var id=slot+':'+key,G=MINI[id];
+  if(!G){G=MINI[id]=globe(key,52,true);G.canvas.className='orbmini';G.canvas.setAttribute('aria-hidden','true')}
+  G.seen=false;G.wait=0;
+  if(GLOBES.indexOf(G)<0)GLOBES.push(G);
+  if(!gRun){gRun=true;requestAnimationFrame(gLoop)}
+  n.classList.add('live');n.appendChild(G.canvas);
+  return n;
+}
 function renderRoute(){
   var nav=document.getElementById('route'),kids=[];
-  kids.push(h('button',{type:'button',class:'cp','aria-current':cur==='home'?'true':'false',onclick:function(){go('home')}},h('span',{class:'n',text:'✦'}),h('span',null,h('span',{class:'t',text:'Home'}),h('span',{class:'d',text:'Your system'}))));
+  kids.push(h('button',{type:'button',class:'cp','aria-current':cur==='home'?'true':'false',onclick:function(){go('home')}},orbN('r0','sun','✦'),h('span',null,h('span',{class:'t',text:'Home'}),h('span',{class:'d',text:'Your system'}))));
   STEPS.forEach(function(st,i){
     var isCard=st.id==='card';
     kids.push(h('button',{type:'button',class:'cp'+(!isCard&&done(st.id)?' done':''),'aria-current':cur===st.id?'true':'false',onclick:function(){go(st.id,false,'auto')}},
-      h('span',{class:'n',text:isCard?'◎':String(i+1)}),h('span',null,h('span',{class:'t',text:st.t}),h('span',{class:'d',text:st.d}))));
+      orbN('r'+(i+1),!isCard&&done(st.id)?'p'+(i+1):'moon',isCard?'◎':String(i+1)),h('span',null,h('span',{class:'t',text:st.t}),h('span',{class:'d',text:st.d}))));
   });
   nav.replaceChildren.apply(nav,kids);
 }
